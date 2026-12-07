@@ -1,0 +1,80 @@
+---
+# Tests de bout en bout : si une seule vérification échoue, le playbook s'arrête en erreur.
+- name: Lister les conteneurs du projet
+  community.docker.docker_container_info:
+    name: "{{ item }}"
+  loop:
+    - "{{ db_container }}"
+    - "{{ generator_container }}"
+    - "{{ app_container }}"
+    - "{{ proxy_container }}"
+  register: verify_containers
+  tags: [verify]
+
+- name: Vérifier que chaque conteneur tourne
+  ansible.builtin.assert:
+    that:
+      - item.container.State.Running
+    fail_msg: "Le conteneur {{ item.item }} ne tourne pas"
+    quiet: true
+  loop: "{{ verify_containers.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  tags: [verify]
+
+- name: La redirection HTTP vers HTTPS fonctionne
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ proxy_http_port }}/"
+    follow_redirects: none
+    status_code: 301
+  tags: [verify]
+
+- name: Santé de l'application via le proxy HTTPS (inclut la base)
+  ansible.builtin.uri:
+    url: "https://127.0.0.1:{{ proxy_https_port }}/health"
+    validate_certs: false
+    return_content: true
+  register: verify_health
+  retries: 10
+  delay: 3
+  until: verify_health.status == 200
+  tags: [verify]
+
+- name: L'API renvoie les parcours de la base
+  ansible.builtin.uri:
+    url: "https://127.0.0.1:{{ proxy_https_port }}/api/parcours"
+    validate_certs: false
+    return_content: true
+  register: verify_parcours
+  tags: [verify]
+
+- name: Vérifier le contenu renvoyé par l'API
+  ansible.builtin.assert:
+    that:
+      - verify_parcours.json | length == 4
+      - verify_parcours.json[0].ref == 'PAR-0001'
+    fail_msg: "Données inattendues dans la base"
+  tags: [verify]
+
+- name: Générer un dossier de raccordement (application -> générateur)
+  ansible.builtin.uri:
+    url: "https://127.0.0.1:{{ proxy_https_port }}/api/parcours/PAR-0001/dossier"
+    validate_certs: false
+  register: verify_dossier
+  tags: [verify]
+
+- name: Vérifier que le dossier est bien une archive ZIP
+  ansible.builtin.assert:
+    that:
+      - verify_dossier.status == 200
+      - verify_dossier.content_type == 'application/zip'
+    fail_msg: "Le dossier généré n'est pas un ZIP"
+  tags: [verify]
+
+- name: La base n'est pas joignable depuis l'extérieur (port 5432 non publié)
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 5432
+    state: stopped
+    timeout: 3
+  tags: [verify]

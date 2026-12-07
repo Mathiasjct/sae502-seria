@@ -1,0 +1,6 @@
+---
+# Modèle : NE PAS mettre de vrai secret ici.
+# Créer le vrai fichier chiffré avec :
+#   ansible-vault create inventory/group_vars/all/vault.yml
+# puis y écrire :
+vault_db_password: "changer-ce-mot-de-passe"

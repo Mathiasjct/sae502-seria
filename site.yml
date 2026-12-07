@@ -17,3 +17,5 @@
       tags: [app]
     - role: proxy
       tags: [proxy]
+    - role: verify
+      tags: [verify]
