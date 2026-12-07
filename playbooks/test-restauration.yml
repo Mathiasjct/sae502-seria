@@ -1,0 +1,50 @@
+---
+# Preuve de restauration : sauvegarde, suppression volontaire d'un parcours, restauration, contrôle.
+- name: Test de sauvegarde et de restauration
+  hosts: seria
+  become: true
+  gather_facts: true
+  vars:
+    sql_count: "docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }} -t -A -c 'SELECT count(*) FROM parcours'"
+  tasks:
+    - name: Compter les parcours avant
+      ansible.builtin.command: "{{ sql_count }}"
+      register: avant
+      changed_when: false
+
+    - name: Sauvegarder
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: backup
+
+    - name: Supprimer volontairement un parcours (PAR-0004)
+      ansible.builtin.command: >
+        docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }}
+        -c "DELETE FROM parcours WHERE ref='PAR-0004'"
+      changed_when: true
+
+    - name: Compter les parcours après suppression
+      ansible.builtin.command: "{{ sql_count }}"
+      register: apres_suppression
+      changed_when: false
+
+    - name: Contrôler que la suppression a bien eu lieu
+      ansible.builtin.assert:
+        that: (apres_suppression.stdout | int) == (avant.stdout | int) - 1
+
+    - name: Restaurer
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: restore
+      vars:
+        restore_from: "{{ backup_file }}"
+
+    - name: Compter les parcours après restauration
+      ansible.builtin.command: "{{ sql_count }}"
+      register: apres_restauration
+      changed_when: false
+
+    - name: Contrôler que la restauration a bien remis les données
+      ansible.builtin.assert:
+        that: (apres_restauration.stdout | int) == (avant.stdout | int)
+        success_msg: "Restauration vérifiée : {{ apres_restauration.stdout }} parcours retrouvés"

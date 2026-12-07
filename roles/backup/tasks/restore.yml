@@ -1,0 +1,20 @@
+---
+- name: Choisir le fichier à restaurer (par défaut la dernière sauvegarde)
+  ansible.builtin.set_fact:
+    restore_file: "{{ restore_from | default(backup_dir ~ '/latest.sql') }}"
+
+- name: Vérifier que le fichier de sauvegarde existe
+  ansible.builtin.stat:
+    path: "{{ restore_file }}"
+  register: restore_stat
+
+- name: Contrôler le fichier
+  ansible.builtin.assert:
+    that: restore_stat.stat.exists
+    fail_msg: "Fichier introuvable : {{ restore_file }}"
+
+- name: Restaurer la base (la sauvegarde contient les DROP nécessaires)
+  ansible.builtin.shell: >
+    docker exec -i {{ db_container }} psql -U {{ db_user }} -d {{ db_name }}
+    -v ON_ERROR_STOP=1 < {{ restore_file }}
+  changed_when: true

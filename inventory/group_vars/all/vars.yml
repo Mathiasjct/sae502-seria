@@ -49,3 +49,6 @@ proxy_container: seria-proxy
 proxy_server_name: seria.local
 proxy_http_port: 80
 proxy_https_port: 443
+
+# Sauvegarde / restauration
+backup_dir: /opt/seria/backups

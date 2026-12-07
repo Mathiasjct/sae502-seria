@@ -1,0 +1,10 @@
+---
+- name: Sauvegarde de la base Seria
+  hosts: seria
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Sauvegarder
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: backup

@@ -1,0 +1,10 @@
+---
+# Usage : ansible-playbook playbooks/restore.yml [-e restore_from=/opt/seria/backups/<fichier>.sql]
+- name: Restauration de la base Seria
+  hosts: seria
+  become: true
+  tasks:
+    - name: Restaurer
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: restore
