@@ -29,3 +29,9 @@ db_container: seria-db
 db_name: seria
 db_user: seria
 # Le mot de passe (vault_db_password) est dans group_vars/all/vault.yml, chiffré avec Ansible Vault.
+
+# --- Générateur de dossier ---
+generator_image: seria-generator
+generator_version: "1.0"
+generator_container: seria-generator
+generator_port: 8001

@@ -11,3 +11,5 @@
       tags: [network]
     - role: db
       tags: [db]
+    - role: generator
+      tags: [generator]

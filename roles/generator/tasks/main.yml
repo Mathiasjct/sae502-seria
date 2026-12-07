@@ -1,0 +1,44 @@
+---
+- name: Créer le répertoire du générateur
+  ansible.builtin.file:
+    path: "{{ project_dir }}/generator"
+    state: directory
+    mode: "0755"
+  tags: [generator]
+
+- name: Déposer les sources du générateur
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ project_dir }}/generator/"
+    mode: "0644"
+  loop:
+    - Dockerfile
+    - generator.py
+    - requirements.txt
+  register: generator_sources
+  tags: [generator]
+
+- name: Construire l'image du générateur (reconstruite seulement si les sources changent)
+  community.docker.docker_image:
+    name: "{{ generator_image }}"
+    tag: "{{ generator_version }}"
+    source: build
+    build:
+      path: "{{ project_dir }}/generator"
+    force_source: "{{ generator_sources.changed }}"
+  tags: [generator]
+
+- name: Lancer le conteneur du générateur (réseau back uniquement)
+  community.docker.docker_container:
+    name: "{{ generator_container }}"
+    image: "{{ generator_image }}:{{ generator_version }}"
+    state: started
+    restart_policy: unless-stopped
+    networks:
+      - name: "{{ network_back }}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:{{ generator_port }}/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  tags: [generator]
