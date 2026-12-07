@@ -2,25 +2,86 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seria (fictif) - Parcours fibre</title>
   <style>
-    body { font-family: sans-serif; margin: 2rem; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
-    th { background: #1f4e78; color: #fff; }
+    :root { --bleu:#0b3d6e; --bleu2:#1f6fb5; --fond:#f3f6fa; --texte:#1c2733; --gris:#6b7a8c; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background:var(--fond); color:var(--texte); }
+    header { background:linear-gradient(90deg,var(--bleu),var(--bleu2)); color:#fff; padding:1.2rem 2rem;
+             display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+    header h1 { margin:0; font-size:1.4rem; font-weight:600; letter-spacing:.3px; }
+    header span { font-size:.85rem; opacity:.85; }
+    main { max-width:1150px; margin:1.5rem auto; padding:0 1.2rem; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem; }
+    .stat { background:#fff; border-radius:10px; padding:1rem 1.2rem; box-shadow:0 1px 4px rgba(0,0,0,.08);
+            border-left:5px solid var(--bleu2); }
+    .stat b { display:block; font-size:1.8rem; color:var(--bleu); }
+    .stat small { color:var(--gris); }
+    .barre { display:flex; gap:.8rem; align-items:center; margin-bottom:1rem; }
+    .barre input { flex:1; padding:.65rem .9rem; border:1px solid #cdd6e0; border-radius:8px; font-size:.95rem; }
+    .carte { background:#fff; border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,.08); overflow:hidden; }
+    table { border-collapse:collapse; width:100%; }
+    th { background:var(--bleu); color:#fff; text-align:left; padding:.75rem 1rem; font-size:.82rem;
+         text-transform:uppercase; letter-spacing:.5px; }
+    td { padding:.8rem 1rem; border-bottom:1px solid #e8edf3; font-size:.93rem; }
+    tr:last-child td { border-bottom:none; }
+    tbody tr:hover { background:#eef5fc; }
+    .ref { font-weight:600; color:var(--bleu); }
+    .chaine { font-size:.82rem; color:var(--gris); }
+    .chaine i { font-style:normal; color:var(--bleu2); margin:0 .25rem; }
+    .badge { display:inline-block; padding:.2rem .7rem; border-radius:999px; font-size:.78rem; font-weight:600; }
+    .a_raccorder { background:#fff1d6; color:#9a5b00; }
+    .etude { background:#dcecff; color:#0b4f99; }
+    .btn { display:inline-block; background:var(--bleu2); color:#fff; text-decoration:none; padding:.45rem .9rem;
+           border-radius:8px; font-size:.85rem; font-weight:600; }
+    .btn:hover { background:var(--bleu); }
+    footer { text-align:center; color:var(--gris); font-size:.8rem; margin:1.5rem 0; }
   </style>
 </head>
 <body>
-  <h1>Seria (fictif) - Parcours fibre</h1>
-  <table>
-    <tr><th>Réf.</th><th>Client</th><th>NRO</th><th>PM</th><th>PBO</th><th>Longueur</th><th>Statut</th><th>Dossier</th></tr>
-    {% for p in parcours %}
-    <tr>
-      <td>{{ p.ref }}</td><td>{{ p.client }}</td><td>{{ p.nro }}</td><td>{{ p.pm }}</td>
-      <td>{{ p.pbo }}</td><td>{{ p.longueur_m }} m</td><td>{{ p.statut }}</td>
-      <td><a href="/api/parcours/{{ p.ref }}/dossier">Télécharger</a></td>
-    </tr>
-    {% endfor %}
-  </table>
+  <header>
+    <h1>Seria (fictif) &middot; Parcours fibre</h1>
+    <span>Génération automatique du dossier de raccordement</span>
+  </header>
+  <main>
+    <section class="stats">
+      <div class="stat"><b>{{ parcours|length }}</b><small>parcours</small></div>
+      <div class="stat"><b>{{ parcours|selectattr('statut','equalto','a_raccorder')|list|length }}</b><small>à raccorder</small></div>
+      <div class="stat"><b>{{ parcours|selectattr('statut','equalto','etude')|list|length }}</b><small>en étude</small></div>
+      <div class="stat"><b>{{ parcours|sum(attribute='longueur_m') }} m</b><small>de câble au total</small></div>
+    </section>
+    <div class="barre">
+      <input id="filtre" type="search" placeholder="Rechercher un client, une référence, un PM, un PBO...">
+    </div>
+    <div class="carte">
+      <table id="tableau">
+        <thead>
+          <tr><th>Réf.</th><th>Client</th><th>Chaîne optique</th><th>Longueur</th><th>Statut</th><th>Dossier</th></tr>
+        </thead>
+        <tbody>
+          {% for p in parcours %}
+          <tr>
+            <td class="ref">{{ p.ref }}</td>
+            <td>{{ p.client }}</td>
+            <td class="chaine">{{ p.nro }}<i>&rarr;</i>{{ p.pm }}<i>&rarr;</i>{{ p.pbo }}</td>
+            <td>{{ p.longueur_m }} m</td>
+            <td><span class="badge {{ p.statut }}">{{ p.statut|replace('_',' ') }}</span></td>
+            <td><a class="btn" href="/api/parcours/{{ p.ref }}/dossier">Télécharger</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer>Dossier = synoptique.xlsx + feuille_de_route.xlsx &middot; déployé avec Ansible et Docker</footer>
+  </main>
+  <script>
+    document.getElementById("filtre").addEventListener("input", function (e) {
+      var q = e.target.value.toLowerCase();
+      document.querySelectorAll("#tableau tbody tr").forEach(function (tr) {
+        tr.style.display = tr.textContent.toLowerCase().indexOf(q) === -1 ? "none" : "";
+      });
+    });
+  </script>
 </body>
 </html>
