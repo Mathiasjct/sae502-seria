@@ -51,3 +51,13 @@ Seul le proxy publie des ports. Le réseau `back` est `internal` : la base n'est
 
 ## État d'avancement
 Voir `docs/avancement.md`. Le déploiement n'a pas encore été exécuté de bout en bout sur la VM.
+
+## Démonstration
+
+1. Premier déploiement : `ansible-playbook site.yml --ask-vault-pass --ask-become-pass`
+2. Seconde exécution (idempotence) : même commande, résultat attendu `changed=0`.
+3. Mise à jour ciblée de l'application : `ansible-playbook update.yml --ask-vault-pass --ask-become-pass`
+4. Sauvegarde puis restauration (avec contrôle) : `ansible-playbook playbooks/test-restauration.yml --ask-vault-pass --ask-become-pass`
+5. Accès à l'application depuis l'hôte : `https://127.0.0.1:8443` (redirection VirtualBox 8443 vers 443 ; certificat auto-signé).
+
+Preuves : `docs/preuves.md`. Dépannage et limites : `docs/depannage.md`.
