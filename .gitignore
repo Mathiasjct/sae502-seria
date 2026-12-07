@@ -1,0 +1,6 @@
+# Secrets et fichiers locaux
+.vault_pass
+*.retry
+.vscode/
+__pycache__/
+*.pyc
