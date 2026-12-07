@@ -25,6 +25,9 @@
       - "DNS:localhost"
       - "IP:127.0.0.1"
   register: proxy_csr
+  # Le module « pipe » ne touche à aucun fichier : il recalcule la demande à chaque
+  # exécution et se déclare toujours changé. Le certificat, lui, n'est refait que si besoin.
+  changed_when: false
   tags: [proxy, tls]
 
 - name: Générer le certificat auto-signé (365 jours)
