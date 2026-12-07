@@ -52,3 +52,19 @@ Commande (depuis l'hôte, via HTTPS) : `curl -k https://127.0.0.1:9443/api/parco
 - `synoptique.xlsx` : chaîne NRO-ROA-01 → PM-ROA-0101 → PBO-ROA-0101-A → client (180 m de câble).
 - `feuille_de_route.xlsx` : 5 étapes (étude, PM, PBO, tirage, recette).
 - Les données proviennent de PostgreSQL via l'application puis le générateur.
+
+## Preuve 8 : démonstration complète du modèle réaliste (07/12/2026, scripts/demo.ps1)
+
+Nouveau modèle : référentiel (5 câbles, tronçons de 4 fibres, soudures, adresses) chargé par le rôle `seed`, calcul du chemin (règles P1/P2/P3), dossiers enregistrés avec résultat figé, classeur Excel à deux onglets (Synoptique, Dossier travaux).
+
+| Étape | Résultat |
+|---|---|
+| 1. `site.yml` | ok=46 changed=0 failed=0 (pile déjà convergée par le déploiement précédent) |
+| 2. `site.yml` (idempotence) | ok=46 changed=0 failed=0 |
+| 3. `update.yml` | ok=16 changed=0 failed=0 |
+| 4. `test-restauration.yml` | ok=24 failed=0 : demande créée, classeur Excel généré, sauvegarde, suppression, restauration, dossier retrouvé avec son résultat |
+| 5. Santé HTTPS | `{"db":"ok","status":"ok"}` |
+| 6. `test-sinistre.yml` | ok=71 failed=0 : volumes supprimés, redéploiement complet (`seed` recharge le référentiel), restauration ; « Reprise après sinistre vérifiée : dossier DOS-0004 retrouvé avec son résultat d'origine » |
+
+Calcul à blanc vérifié via l'API (`/api/cables/CAB-03/chemin`) : P3 au BPE-31 (F1 vers F3), P2 au BPE-32 (F3 vers F3), 2 soudures à créer.
+Tests sans conteneur : `python tests/test_chemin.py` (7 cas) et `python tests/test_app.py`.
