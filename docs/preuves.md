@@ -29,3 +29,17 @@ Résultat : « Restauration vérifiée : 4 parcours retrouvés » (`ok=19 failed
 ## 5. Accès depuis l'hôte
 Redirection VirtualBox 127.0.0.1:9443 vers le port 443 de la VM.
 `curl.exe -k https://127.0.0.1:9443/health` renvoie `{"db":"ok","status":"ok"}`.
+
+## Preuve 6 : démonstration complète (scripts/demo.ps1, 07/12/2026)
+
+Enchaînement unique, mots de passe saisis à l'invite (aucun secret dans le dépôt) :
+
+| Étape | Résultat |
+|-------|----------|
+| 1. `site.yml` (convergence) | ok=41 changed=0 failed=0 |
+| 2. `site.yml` (2e exécution, idempotence) | ok=41 changed=0 failed=0 |
+| 3. `update.yml` (mise à jour ciblée) | ok=14 changed=0 failed=0 |
+| 4. `test-restauration.yml` | « Restauration vérifiée : 4 parcours retrouvés », failed=0 |
+| 5. Santé HTTPS (hôte, port 9443) | `{"db":"ok","status":"ok"}` |
+
+Journal : `Documents\sae502-logs\demo-20261207-153759.log`.
