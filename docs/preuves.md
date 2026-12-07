@@ -43,3 +43,12 @@ Enchaînement unique, mots de passe saisis à l'invite (aucun secret dans le dé
 | 5. Santé HTTPS (hôte, port 9443) | `{"db":"ok","status":"ok"}` |
 
 Journal : `Documents\sae502-logs\demo-20261207-153759.log`.
+
+## Preuve 7 : génération du dossier de raccordement (07/12/2026)
+
+Commande (depuis l'hôte, via HTTPS) : `curl -k https://127.0.0.1:9443/api/parcours/PAR-0001/dossier -o dossier_PAR-0001.zip` (script `scripts/test-dossier.ps1`).
+
+- Réponse `200 OK`, `Content-Type: application/zip`, 9 696 octets.
+- `synoptique.xlsx` : chaîne NRO-ROA-01 → PM-ROA-0101 → PBO-ROA-0101-A → client (180 m de câble).
+- `feuille_de_route.xlsx` : 5 étapes (étude, PM, PBO, tirage, recette).
+- Les données proviennent de PostgreSQL via l'application puis le générateur.
