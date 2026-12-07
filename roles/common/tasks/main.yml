@@ -26,7 +26,7 @@
   loop: "{{ firewall_allowed_ports }}"
   tags: [common, firewall]
 
-- name: Activer UFW (politique par défaut : refuser en entrée)
+- name: Activer UFW avec refus par défaut en entrée
   community.general.ufw:
     state: enabled
     policy: deny
