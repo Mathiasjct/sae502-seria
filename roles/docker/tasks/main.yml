@@ -1,0 +1,27 @@
+---
+- name: Installer Docker et le plugin Compose (dépôts Ubuntu)
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose-v2
+      - python3-docker
+    state: present
+  tags: [docker]
+
+- name: Activer et démarrer le service Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+  tags: [docker]
+
+- name: Vérifier que Docker répond
+  ansible.builtin.command: docker info --format '{{ "{{.ServerVersion}}" }}'
+  register: docker_version
+  changed_when: false
+  tags: [docker]
+
+- name: Afficher la version de Docker
+  ansible.builtin.debug:
+    msg: "Docker {{ docker_version.stdout }} opérationnel"
+  tags: [docker]
