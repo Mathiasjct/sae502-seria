@@ -23,5 +23,5 @@ contrôle (3 parcours), restauration, contrôle final.
 Résultat : « Restauration vérifiée : 4 parcours retrouvés » (`ok=19 failed=0`).
 
 ## 4. Mise à jour ciblée
-`ansible-playbook update.yml --ask-vault-pass --ask-become-pass`
+`ansible-playbook update.yml --ask-vault-pass --ask-become-pass` : à tester sur la VM.
 (voir `update.yml`).
