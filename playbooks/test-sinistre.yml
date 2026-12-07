@@ -1,0 +1,71 @@
+---
+# Scénario complet de reprise après sinistre :
+#   1. création d'un dossier de test et sauvegarde ;
+#   2. suppression des conteneurs ET des volumes (teardown.yml) ;
+#   3. redéploiement complet (site.yml) : le rôle seed recharge le référentiel ;
+#   4. restauration (restore.yml) ;
+#   5. contrôle : le dossier est revenu avec son résultat d'origine, le service répond.
+# Usage : ansible-playbook playbooks/test-sinistre.yml -e confirm_teardown=oui
+- name: Préparer le sinistre (dossier de test + sauvegarde)
+  hosts: seria
+  become: true
+  gather_facts: true
+  vars:
+    api: "https://127.0.0.1:{{ proxy_https_port }}"
+  tasks:
+    - name: Créer un dossier de test (câble CAB-02, soudures droites)
+      ansible.builtin.uri:
+        url: "{{ api }}/api/demandes"
+        method: POST
+        body_format: json
+        body: { cable: CAB-02, client: Test sinistre }
+        validate_certs: false
+        status_code: 201
+        return_content: true
+      register: demande_sinistre
+      changed_when: true
+
+    - name: Mémoriser le numéro du dossier
+      ansible.builtin.set_fact:
+        sinistre_ref: "{{ demande_sinistre.json.ref }}"
+
+    - name: Sauvegarder
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: backup
+
+- name: Supprimer conteneurs et volumes
+  ansible.builtin.import_playbook: teardown.yml
+
+- name: Redéployer toute la pile
+  ansible.builtin.import_playbook: ../site.yml
+
+- name: Restaurer la sauvegarde
+  ansible.builtin.import_playbook: restore.yml
+
+- name: Contrôler la reprise
+  hosts: seria
+  become: true
+  vars:
+    api: "https://127.0.0.1:{{ proxy_https_port }}"
+  tasks:
+    - name: Relire le dossier restauré
+      ansible.builtin.uri:
+        url: "{{ api }}/api/dossiers/{{ sinistre_ref }}"
+        validate_certs: false
+        return_content: true
+      register: reprise
+
+    - name: Contrôler le dossier retrouvé et le service
+      ansible.builtin.assert:
+        that:
+          - reprise.json.statut == 'ok'
+          - reprise.json.resultat.etapes | map(attribute='regle') | list == ['P2', 'P2']
+        success_msg: "Reprise après sinistre vérifiée : dossier {{ sinistre_ref }} retrouvé avec son résultat d'origine"
+
+    - name: Supprimer le dossier de test (remise à l'état initial)
+      ansible.builtin.shell: >
+        docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }}
+        -c "DELETE FROM dossier WHERE client='Test sinistre'"
+        -c "DELETE FROM demande WHERE client='Test sinistre'"
+      changed_when: true

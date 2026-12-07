@@ -1,0 +1,31 @@
+---
+# DESTRUCTIF : supprime les conteneurs ET les volumes (donc la base). Les sauvegardes dans
+# {{ backup_dir }} (hors volumes Docker) ne sont pas touchées.
+# Usage : ansible-playbook playbooks/teardown.yml -e confirm_teardown=oui
+- name: Suppression des conteneurs et des volumes (sinistre simulé)
+  hosts: seria
+  become: true
+  tasks:
+    - name: Exiger une confirmation explicite
+      ansible.builtin.assert:
+        that: confirm_teardown | default('non') == 'oui'
+        fail_msg: "Opération destructive : relancer avec -e confirm_teardown=oui"
+        quiet: true
+
+    - name: Supprimer les conteneurs
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ proxy_container }}"
+        - "{{ app_container }}"
+        - "{{ generator_container }}"
+        - "{{ db_container }}"
+
+    - name: Supprimer les volumes
+      community.docker.docker_volume:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ volume_db }}"
+        - "{{ volume_exports }}"

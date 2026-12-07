@@ -14,8 +14,11 @@
   loop:
     - Dockerfile
     - app.py
+    - chemin.py
     - requirements.txt
+    - templates/base.html
     - templates/index.html
+    - templates/dossier.html
   register: app_sources
   tags: [app]
 

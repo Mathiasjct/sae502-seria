@@ -40,35 +40,51 @@
   until: verify_health.status == 200
   tags: [verify]
 
-- name: L'API renvoie les parcours de la base
+- name: L'API renvoie les câbles du référentiel (chargé en base par le rôle seed)
   ansible.builtin.uri:
-    url: "https://127.0.0.1:{{ proxy_https_port }}/api/parcours"
+    url: "https://127.0.0.1:{{ proxy_https_port }}/api/cables"
     validate_certs: false
     return_content: true
-  register: verify_parcours
+  register: verify_cables
   tags: [verify]
 
-- name: Vérifier le contenu renvoyé par l'API
+- name: Vérifier le contenu du référentiel
   ansible.builtin.assert:
     that:
-      - verify_parcours.json | length == 4
-      - verify_parcours.json[0].ref == 'PAR-0001'
-    fail_msg: "Données inattendues dans la base"
+      - verify_cables.json | length == referentiel_cables | length
+      - verify_cables.json | map(attribute='code') | list == referentiel_cables | map(attribute='code') | list
+    fail_msg: "Le référentiel en base ne correspond pas à l'inventaire"
   tags: [verify]
 
-- name: Générer un dossier de raccordement (application -> générateur)
+- name: Calcul à blanc du chemin (cas P3, soudure croisée)
   ansible.builtin.uri:
-    url: "https://127.0.0.1:{{ proxy_https_port }}/api/parcours/PAR-0001/dossier"
+    url: "https://127.0.0.1:{{ proxy_https_port }}/api/cables/CAB-03/chemin"
     validate_certs: false
-  register: verify_dossier
+    return_content: true
+  register: verify_chemin
   tags: [verify]
 
-- name: Vérifier que le dossier est bien une archive ZIP
+- name: Vérifier les règles appliquées (P3 puis P2) et le cas en échec
   ansible.builtin.assert:
     that:
-      - verify_dossier.status == 200
-      - verify_dossier.content_type == 'application/zip'
-    fail_msg: "Le dossier généré n'est pas un ZIP"
+      - verify_chemin.json.statut == 'ok'
+      - verify_chemin.json.etapes | map(attribute='regle') | list == ['P3', 'P2']
+    fail_msg: "Le calcul du chemin ne donne pas le résultat attendu"
+  tags: [verify]
+
+- name: Calcul à blanc d'un câble saturé (cas en échec)
+  ansible.builtin.uri:
+    url: "https://127.0.0.1:{{ proxy_https_port }}/api/cables/CAB-04/chemin"
+    validate_certs: false
+    return_content: true
+  register: verify_echec
+  tags: [verify]
+
+- name: Vérifier que la saturation est détectée
+  ansible.builtin.assert:
+    that:
+      - verify_echec.json.statut == 'echec'
+      - "'CAB-04-T3' in verify_echec.json.motif"
   tags: [verify]
 
 - name: La base n'est pas joignable depuis l'extérieur (port 5432 non publié)

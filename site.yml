@@ -11,6 +11,8 @@
       tags: [network]
     - role: db
       tags: [db]
+    - role: seed
+      tags: [seed]
     - role: generator
       tags: [generator]
     - role: app

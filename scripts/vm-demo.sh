@@ -10,8 +10,10 @@ read -r -s -p "Mot de passe Vault : " VP; echo; printf '%s' "$VP" > "$T/vault"; 
 read -r -s -p "Mot de passe sudo (BECOME) : " BP; echo; printf '%s' "$BP" > "$T/become"; unset BP
 A="--vault-password-file $T/vault --become-password-file $T/become"
 step() { echo; echo "================ $1 ================"; }
-step "1/5 Premier lancement / convergence : site.yml";            ansible-playbook site.yml $A | tail -n 4
-step "2/5 Seconde exécution (idempotence, changed=0 attendu)";    ansible-playbook site.yml $A | tail -n 4
-step "3/5 Mise à jour ciblée : update.yml";                       ansible-playbook update.yml $A | tail -n 4
-step "4/5 Sauvegarde, suppression, restauration";                 ansible-playbook playbooks/test-restauration.yml $A | tail -n 6
-step "5/5 Santé de l'application (HTTPS)";                        curl -k -s https://localhost/health; echo
+step "1/6 Premier lancement / convergence : site.yml";            ansible-playbook site.yml $A | tail -n 4
+step "2/6 Seconde exécution (idempotence, changed=0 attendu)";    ansible-playbook site.yml $A | tail -n 4
+step "3/6 Mise à jour ciblée : update.yml";                       ansible-playbook update.yml $A | tail -n 4
+step "4/6 Sauvegarde, suppression, restauration";                 ansible-playbook playbooks/test-restauration.yml $A | tail -n 6
+step "5/6 Santé de l'application (HTTPS)";                        curl -k -s https://localhost/health; echo
+step "6/6 Reprise après sinistre (volumes supprimés, redéploiement, restauration)"; ansible-playbook playbooks/test-sinistre.yml -e confirm_teardown=oui $A | tail -n 12
+step "Santé finale"; curl -k -s https://localhost/health; echo

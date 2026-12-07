@@ -16,13 +16,6 @@
     mode: "0755"
   tags: [db]
 
-- name: Déposer le script d'initialisation SQL
-  ansible.builtin.copy:
-    src: init.sql
-    dest: "{{ project_dir }}/db/init.sql"
-    mode: "0644"
-  tags: [db]
-
 - name: Lancer le conteneur PostgreSQL
   community.docker.docker_container:
     name: "{{ db_container }}"
@@ -37,7 +30,6 @@
       POSTGRES_PASSWORD: "{{ vault_db_password }}"
     volumes:
       - "{{ volume_db }}:/var/lib/postgresql/data"
-      - "{{ project_dir }}/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U {{ db_user }} -d {{ db_name }}"]
       interval: 5s

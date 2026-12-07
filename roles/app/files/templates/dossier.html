@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titre %}{{ dossier.ref if dossier else 'Dossier introuvable' }} - Seria (fictif){% endblock %}
+{% block contenu %}
+{% if not dossier %}
+<h2>Dossier introuvable</h2>
+<p><a class="btn" href="/">Retour à la liste</a></p>
+{% else %}
+{% set res = dossier.resultat %}
+<h2>Dossier {{ dossier.ref }} &middot; {{ dossier.client }}</h2>
+<section class="stats">
+  <div class="stat"><b>{{ dossier.cable }}</b><small>câble</small></div>
+  <div class="stat"><b>{{ 'F' ~ res.fibre_depart if dossier.statut == 'ok' else '-' }}</b><small>fibre de départ retenue</small></div>
+  <div class="stat"><b>{{ res.soudures_a_creer|length if dossier.statut == 'ok' else '-' }}</b><small>soudures à créer</small></div>
+  <div class="stat"><b>{{ res.longueur_m }} m</b><small>de câble</small></div>
+</section>
+<p>
+  <span class="badge {{ dossier.statut }}">{{ 'Chemin validé' if dossier.statut == 'ok' else 'En échec' }}</span>
+  <b>{{ dossier.type_ingenierie }}</b>
+  <span class="gris">&middot; calculé le {{ dossier.cree_le.strftime('%d/%m/%Y à %H:%M') }}, référentiel {{ dossier.empreinte[:12] }} (résultat figé)</span>
+</p>
+{% if dossier.statut != 'ok' %}
+<p class="badge echec" style="font-size:.9rem">Motif : {{ res.motif }}</p>
+{% endif %}
+
+<h2>Synoptique</h2>
+<div class="carte pad" style="overflow-x:auto">
+  <svg viewBox="0 0 {{ svg.largeur }} 190" width="{{ svg.largeur }}" height="190" role="img" aria-label="Synoptique du dossier">
+    {% for l in svg.liens %}
+    {% set couleur = '#9aa9ba' if not l.fibre else '#1f6fb5' %}
+    <line x1="{{ l.x1 }}" y1="{{ l.y }}" x2="{{ l.x2 }}" y2="{{ l.y }}" stroke="{{ couleur }}" stroke-width="4"/>
+    <text x="{{ (l.x1 + l.x2) / 2 }}" y="{{ l.y - 12 }}" text-anchor="middle" font-size="12" fill="#1c2733">{{ l.code }}</text>
+    <text x="{{ (l.x1 + l.x2) / 2 }}" y="{{ l.y + 22 }}" text-anchor="middle" font-size="12" fill="#6b7a8c">{{ ('F' ~ l.fibre ~ ' · ') if l.fibre else '' }}{{ l.longueur_m }} m</text>
+    {% endfor %}
+    {% for n in svg.noeuds %}
+    {% set fond = '#0b3d6e' if n.type == 'NRO' else ('#1e8a4c' if n.type == 'PTO' else '#1f6fb5') %}
+    <rect x="{{ n.x - 70 }}" y="{{ n.y - 28 }}" width="140" height="56" rx="10" fill="{{ fond }}"/>
+    <text x="{{ n.x }}" y="{{ n.y - 4 }}" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">{{ n.code }}</text>
+    <text x="{{ n.x }}" y="{{ n.y + 16 }}" text-anchor="middle" font-size="11" fill="#d6e6f7">{{ n.type }}</text>
+    {% if n.etape %}
+    {% set cr = n.etape.a_creer %}
+    <rect x="{{ n.x - 70 }}" y="{{ n.y + 36 }}" width="140" height="40" rx="8" fill="{{ '#fdecd3' if cr else '#dff3e7' }}"/>
+    <text x="{{ n.x }}" y="{{ n.y + 52 }}" text-anchor="middle" font-size="11" font-weight="600" fill="{{ '#9a5b00' if cr else '#17693b' }}">{{ n.etape.regle }} : F{{ n.etape.de }} &rarr; F{{ n.etape.vers }}</text>
+    <text x="{{ n.x }}" y="{{ n.y + 68 }}" text-anchor="middle" font-size="11" fill="{{ '#9a5b00' if cr else '#17693b' }}">{{ 'soudure à créer' if cr else 'soudure existante' }}</text>
+    {% endif %}
+    {% endfor %}
+  </svg>
+</div>
+
+<h2>Adresses</h2>
+<div class="carte">
+  <table>
+    <thead><tr><th>Point</th><th>Type</th><th>Adresse</th></tr></thead>
+    <tbody>
+      {% for n in res.noeuds %}
+      <tr><td class="ref">{{ n.code }}</td><td>{{ n.type }}</td><td class="gris">{{ n.adresse }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p style="margin-top:1.2rem">
+  <a class="btn" href="/api/dossiers/{{ dossier.ref }}/xlsx">Télécharger le classeur Excel</a>
+  <a class="btn clair" href="/">Retour à la liste</a>
+</p>
+{% endif %}
+{% endblock %}

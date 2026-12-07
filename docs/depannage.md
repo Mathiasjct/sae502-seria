@@ -11,4 +11,5 @@
 ## Limites connues
 - Maquette de laboratoire : données fictives, certificat auto-signé, pas d'authentification.
 - Une seule VM : le playbook s'applique à la machine elle-même (connexion locale).
-- Le jeu de données n'est chargé qu'à la première création du volume de la base.
+- Le référentiel est rechargé par le rôle `seed` uniquement s'il change (empreinte) ; les demandes et dossiers ne sont jamais touchés.
+- Le premier déploiement sur une VM neuve a besoin d'Internet (paquets Debian, images Docker).

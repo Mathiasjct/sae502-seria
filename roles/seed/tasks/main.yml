@@ -1,0 +1,43 @@
+---
+# Charge le référentiel du Seria fictif (câbles, tronçons, soudures, adresses) dans PostgreSQL.
+#  - L'empreinte du référentiel est comparée à celle déjà en base : s'il n'a pas changé, rien n'est rejoué (changed=0).
+#  - S'il a changé, il est remplacé en une seule transaction (pas de doublon, rollback en cas d'erreur).
+#  - Les demandes et les dossiers ne sont JAMAIS touchés.
+- name: Calculer l'empreinte du référentiel
+  ansible.builtin.set_fact:
+    referentiel_empreinte: >-
+      {{ {'capacite': referentiel_capacite_troncon, 'noeuds': referentiel_noeuds,
+          'cables': referentiel_cables, 'soudures': referentiel_soudures}
+         | to_json(sort_keys=True) | hash('sha256') }}
+  tags: [seed]
+
+- name: Générer le script SQL du référentiel
+  ansible.builtin.template:
+    src: referentiel.sql.j2
+    dest: "{{ project_dir }}/db/referentiel.sql"
+    mode: "0644"
+  tags: [seed]
+
+- name: Lire l'empreinte du référentiel chargé en base
+  ansible.builtin.shell: >
+    docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }} -t -A
+    -c "SELECT empreinte FROM ref_meta WHERE id = 1" 2>/dev/null || true
+  register: seed_en_base
+  changed_when: false
+  tags: [seed]
+
+- name: Charger le référentiel (transaction unique) s'il est absent ou différent
+  ansible.builtin.shell: >
+    docker exec -i {{ db_container }} psql -U {{ db_user }} -d {{ db_name }}
+    -v ON_ERROR_STOP=1 < {{ project_dir }}/db/referentiel.sql
+  when: seed_en_base.stdout | trim != referentiel_empreinte
+  tags: [seed]
+
+- name: Contrôler le nombre de câbles chargés
+  ansible.builtin.shell: >
+    docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }} -t -A
+    -c "SELECT count(*) FROM ref_cable"
+  register: seed_cables
+  changed_when: false
+  failed_when: (seed_cables.stdout | trim | int) != (referentiel_cables | length)
+  tags: [seed]

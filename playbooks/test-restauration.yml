@@ -1,36 +1,63 @@
 ---
-# Preuve de restauration : sauvegarde, suppression volontaire d'un parcours, restauration, contrôle.
+# Preuve de restauration : création d'un dossier, génération de son classeur Excel, sauvegarde,
+# suppression volontaire du dossier, restauration, puis contrôle (dossier revenu avec son résultat figé).
+# Le dossier de test est supprimé à la fin pour ne pas laisser de trace entre deux démonstrations.
 - name: Test de sauvegarde et de restauration
   hosts: seria
   become: true
   gather_facts: true
   vars:
-    sql_count: "docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }} -t -A -c 'SELECT count(*) FROM parcours'"
+    api: "https://127.0.0.1:{{ proxy_https_port }}"
+    psql: "docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }}"
+    sql_count: "{{ psql }} -t -A -c 'SELECT count(*) FROM dossier'"
   tasks:
-    - name: Compter les parcours avant
+    - name: Compter les dossiers avant
       ansible.builtin.command: "{{ sql_count }}"
       register: avant
       changed_when: false
+
+    - name: Créer une demande de test (câble CAB-03, cas de la soudure croisée)
+      ansible.builtin.uri:
+        url: "{{ api }}/api/demandes"
+        method: POST
+        body_format: json
+        body: { cable: CAB-03, client: Test restauration }
+        validate_certs: false
+        status_code: 201
+        return_content: true
+      register: demande
+      changed_when: true
+
+    - name: Télécharger le classeur Excel du dossier
+      ansible.builtin.uri:
+        url: "{{ api }}/api/dossiers/{{ demande.json.ref }}/xlsx"
+        validate_certs: false
+        status_code: 200
+      register: classeur
+
+    - name: Contrôler le classeur
+      ansible.builtin.assert:
+        that:
+          - "'spreadsheetml' in classeur.content_type"
+        success_msg: "Dossier {{ demande.json.ref }} créé, classeur Excel généré"
 
     - name: Sauvegarder
       ansible.builtin.include_role:
         name: backup
         tasks_from: backup
 
-    - name: Supprimer volontairement un parcours (PAR-0004)
-      ansible.builtin.command: >
-        docker exec {{ db_container }} psql -U {{ db_user }} -d {{ db_name }}
-        -c "DELETE FROM parcours WHERE ref='PAR-0004'"
+    - name: Supprimer volontairement le dossier de test
+      ansible.builtin.command: "{{ psql }} -c \"DELETE FROM dossier WHERE ref='{{ demande.json.ref }}'\""
       changed_when: true
 
-    - name: Compter les parcours après suppression
+    - name: Compter les dossiers après suppression
       ansible.builtin.command: "{{ sql_count }}"
       register: apres_suppression
       changed_when: false
 
     - name: Contrôler que la suppression a bien eu lieu
       ansible.builtin.assert:
-        that: (apres_suppression.stdout | int) == (avant.stdout | int) - 1
+        that: (apres_suppression.stdout | int) == (avant.stdout | int)
 
     - name: Restaurer
       ansible.builtin.include_role:
@@ -39,12 +66,30 @@
       vars:
         restore_from: "{{ backup_file }}"
 
-    - name: Compter les parcours après restauration
-      ansible.builtin.command: "{{ sql_count }}"
-      register: apres_restauration
-      changed_when: false
+    - name: Relire le dossier restauré via l'API
+      ansible.builtin.uri:
+        url: "{{ api }}/api/dossiers/{{ demande.json.ref }}"
+        validate_certs: false
+        return_content: true
+      register: restaure
 
-    - name: Contrôler que la restauration a bien remis les données
+    - name: Contrôler que la restauration a remis le dossier, avec son résultat d'origine
       ansible.builtin.assert:
-        that: (apres_restauration.stdout | int) == (avant.stdout | int)
-        success_msg: "Restauration vérifiée : {{ apres_restauration.stdout }} parcours retrouvés"
+        that:
+          - restaure.json.statut == 'ok'
+          - restaure.json.resultat.etapes | map(attribute='regle') | list == ['P3', 'P2']
+        success_msg: "Restauration vérifiée : dossier {{ demande.json.ref }} retrouvé avec son résultat figé"
+
+    - name: Vérifier que le référentiel est intact après restauration
+      ansible.builtin.uri:
+        url: "{{ api }}/api/cables"
+        validate_certs: false
+        return_content: true
+      register: cables_restaures
+      failed_when: cables_restaures.json | length != referentiel_cables | length
+
+    - name: Supprimer le dossier de test (remise à l'état initial)
+      ansible.builtin.shell: >
+        {{ psql }} -c "DELETE FROM dossier WHERE client='Test restauration'"
+        -c "DELETE FROM demande WHERE client='Test restauration'"
+      changed_when: true

@@ -1,0 +1,90 @@
+-- Généré par Ansible (rôle seed). Empreinte du référentiel : {{ referentiel_empreinte }}
+-- Tables des demandes et des dossiers : créées si absentes, JAMAIS vidées ici.
+-- Tables du référentiel : remplacées en une seule transaction (pas de doublon,
+-- l'ancien référentiel reste intact si un ordre échoue).
+\set ON_ERROR_STOP on
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS ref_meta (
+    id         INTEGER PRIMARY KEY CHECK (id = 1),
+    empreinte  TEXT NOT NULL,
+    capacite   INTEGER NOT NULL,
+    charge_le  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ref_noeud (
+    code    TEXT PRIMARY KEY,
+    type    TEXT NOT NULL,
+    adresse TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ref_cable (
+    code TEXT PRIMARY KEY
+);
+CREATE TABLE IF NOT EXISTS ref_troncon (
+    code       TEXT PRIMARY KEY,
+    cable      TEXT NOT NULL,
+    ordre      INTEGER NOT NULL,
+    origine    TEXT NOT NULL,
+    extremite  TEXT NOT NULL,
+    longueur_m INTEGER NOT NULL,
+    occupees   INTEGER[] NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ref_soudure (
+    noeud        TEXT NOT NULL,
+    de_troncon   TEXT NOT NULL,
+    de_fibre     INTEGER NOT NULL,
+    vers_troncon TEXT NOT NULL,
+    vers_fibre   INTEGER NOT NULL
+);
+
+-- Demandes et dossiers : indépendants du référentiel (aucune clé étrangère).
+CREATE TABLE IF NOT EXISTS demande (
+    id      SERIAL PRIMARY KEY,
+    cable   TEXT NOT NULL,
+    client  TEXT NOT NULL,
+    cree_le TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS dossier (
+    id          SERIAL PRIMARY KEY,
+    ref         TEXT GENERATED ALWAYS AS ('DOS-' || lpad(id::text, 4, '0')) STORED UNIQUE,
+    demande_id  INTEGER NOT NULL,
+    cable       TEXT NOT NULL,
+    client      TEXT NOT NULL,
+    statut      TEXT NOT NULL,
+    type_ingenierie TEXT NOT NULL,
+    empreinte   TEXT NOT NULL,
+    resultat    JSONB NOT NULL,
+    cree_le     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+TRUNCATE ref_meta, ref_noeud, ref_cable, ref_troncon, ref_soudure;
+
+{% set q = namespace(noeuds=[], cables=[], troncons=[], soudures=[]) %}
+{% for n in referentiel_noeuds %}
+{% set q.noeuds = q.noeuds + ["('" ~ n.code ~ "', '" ~ n.type ~ "', '" ~ (n.adresse | replace("'", "''")) ~ "')"] %}
+{% endfor %}
+{% for c in referentiel_cables %}
+{% set q.cables = q.cables + ["('" ~ c.code ~ "')"] %}
+{% for t in c.troncons %}
+{% set q.troncons = q.troncons + ["('" ~ t.code ~ "', '" ~ c.code ~ "', " ~ t.ordre ~ ", '" ~ t.origine ~ "', '" ~ t.extremite ~ "', " ~ t.longueur_m ~ ", ARRAY[" ~ (t.occupees | join(', ')) ~ "]::INTEGER[]"  ~ ")"] %}
+{% endfor %}
+{% endfor %}
+{% for s in referentiel_soudures %}
+{% set q.soudures = q.soudures + ["('" ~ s.noeud ~ "', '" ~ s.de_troncon ~ "', " ~ s.de_fibre ~ ", '" ~ s.vers_troncon ~ "', " ~ s.vers_fibre ~ ")"] %}
+{% endfor %}
+INSERT INTO ref_noeud (code, type, adresse) VALUES
+{{ q.noeuds | join(',\n') }};
+
+INSERT INTO ref_cable (code) VALUES
+{{ q.cables | join(',\n') }};
+
+INSERT INTO ref_troncon (code, cable, ordre, origine, extremite, longueur_m, occupees) VALUES
+{{ q.troncons | join(',\n') }};
+{% if q.soudures %}
+
+INSERT INTO ref_soudure (noeud, de_troncon, de_fibre, vers_troncon, vers_fibre) VALUES
+{{ q.soudures | join(',\n') }};
+{% endif %}
+
+INSERT INTO ref_meta (id, empreinte, capacite) VALUES (1, '{{ referentiel_empreinte }}', {{ referentiel_capacite_troncon }});
+
+COMMIT;

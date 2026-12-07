@@ -1,0 +1,77 @@
+---
+# Référentiel FICTIF de la maquette (données inventées, aucune donnée réelle).
+# Il décrit le réseau du Seria fictif : nœuds (avec adresse), câbles, tronçons, fibres, soudures.
+#
+# Règles de lecture :
+# - chaque câble est une chaîne de tronçons numérotés par « ordre » (1, 2, 3...) ;
+# - départ  = origine du tronçon d'ordre 1 (nœud de type NRO) ;
+# - arrivée = extrémité du dernier tronçon (nœud de type PTO, site client) ;
+# - tronçon suivant = tronçon du même câble d'ordre + 1, dont l'origine est
+#   l'extrémité du tronçon courant (le boîtier où se fait la soudure) ;
+# - « occupees » liste les fibres déjà utilisées ; les autres sont libres.
+
+referentiel_capacite_troncon: 4
+
+referentiel_noeuds:
+  - { code: NRO-01, type: NRO, adresse: "1 rue du Central, 42300 Villefictive" }
+  - { code: BPE-11, type: BPE, adresse: "Chambre 11, avenue des Essais, 42300 Villefictive" }
+  - { code: BPE-12, type: BPE, adresse: "Chambre 12, avenue des Essais, 42300 Villefictive" }
+  - { code: PTO-A, type: PTO, adresse: "Entreprise Alpha, 3 rue Fictive, 42300 Villefictive" }
+  - { code: BPE-21, type: BPE, adresse: "Chambre 21, rue de la Maquette, 42300 Villefictive" }
+  - { code: BPE-22, type: BPE, adresse: "Chambre 22, rue de la Maquette, 42300 Villefictive" }
+  - { code: PTO-B, type: PTO, adresse: "Entreprise Bravo, 8 rue de la Maquette, 42300 Villefictive" }
+  - { code: BPE-31, type: BPE, adresse: "Chambre 31, boulevard du Test, 42300 Villefictive" }
+  - { code: BPE-32, type: BPE, adresse: "Chambre 32, boulevard du Test, 42300 Villefictive" }
+  - { code: PTO-C, type: PTO, adresse: "Entreprise Charlie, 15 boulevard du Test, 42300 Villefictive" }
+  - { code: BPE-41, type: BPE, adresse: "Chambre 41, impasse du Labo, 42300 Villefictive" }
+  - { code: BPE-42, type: BPE, adresse: "Chambre 42, impasse du Labo, 42300 Villefictive" }
+  - { code: PTO-D, type: PTO, adresse: "Entreprise Delta, 2 impasse du Labo, 42300 Villefictive" }
+  - { code: BPE-51, type: BPE, adresse: "Chambre 51, chemin des Cas, 42300 Villefictive" }
+  - { code: BPE-52, type: BPE, adresse: "Chambre 52, chemin des Cas, 42300 Villefictive" }
+  - { code: PTO-E, type: PTO, adresse: "Entreprise Echo, 21 chemin des Cas, 42300 Villefictive" }
+
+referentiel_cables:
+  # Cas P1 : fibre 1 déjà soudée de bout en bout -> 0 soudure à créer.
+  - code: CAB-01
+    troncons:
+      - { code: CAB-01-T1, ordre: 1, origine: NRO-01, extremite: BPE-11, longueur_m: 850, occupees: [2, 3, 4] }
+      - { code: CAB-01-T2, ordre: 2, origine: BPE-11, extremite: BPE-12, longueur_m: 420, occupees: [2, 3, 4] }
+      - { code: CAB-01-T3, ordre: 3, origine: BPE-12, extremite: PTO-A, longueur_m: 130, occupees: [2, 3, 4] }
+
+  # Cas P2 : fibre 1 libre partout, aucune soudure -> 2 soudures F1 -> F1 à créer.
+  - code: CAB-02
+    troncons:
+      - { code: CAB-02-T1, ordre: 1, origine: NRO-01, extremite: BPE-21, longueur_m: 900, occupees: [2, 3, 4] }
+      - { code: CAB-02-T2, ordre: 2, origine: BPE-21, extremite: BPE-22, longueur_m: 380, occupees: [2, 3, 4] }
+      - { code: CAB-02-T3, ordre: 3, origine: BPE-22, extremite: PTO-B, longueur_m: 110, occupees: [2, 3, 4] }
+
+  # Cas P3 : fibre 1 occupée sur T2 -> soudure croisée F1 -> F3 au BPE-31,
+  # puis soudure droite F3 -> F3 au BPE-32.
+  - code: CAB-03
+    troncons:
+      - { code: CAB-03-T1, ordre: 1, origine: NRO-01, extremite: BPE-31, longueur_m: 1200, occupees: [2, 3, 4] }
+      - { code: CAB-03-T2, ordre: 2, origine: BPE-31, extremite: BPE-32, longueur_m: 510, occupees: [1, 2] }
+      - { code: CAB-03-T3, ordre: 3, origine: BPE-32, extremite: PTO-C, longueur_m: 90, occupees: [1, 2] }
+
+  # Cas « aucune fibre disponible » : T3 saturé -> dossier en échec au BPE-42.
+  - code: CAB-04
+    troncons:
+      - { code: CAB-04-T1, ordre: 1, origine: NRO-01, extremite: BPE-41, longueur_m: 700, occupees: [2, 3, 4] }
+      - { code: CAB-04-T2, ordre: 2, origine: BPE-41, extremite: BPE-42, longueur_m: 300, occupees: [3, 4] }
+      - { code: CAB-04-T3, ordre: 3, origine: BPE-42, extremite: PTO-D, longueur_m: 80, occupees: [1, 2, 3, 4] }
+
+  # Cas « choix entre plusieurs possibilités » : fibres 1, 2 et 3 libres au départ.
+  # F1 : 2 soudures à créer ; F2 : déjà soudée de bout en bout (0) ;
+  # F3 : soudée vers une fibre occupée -> rejetée. Résultat attendu : F2.
+  - code: CAB-05
+    troncons:
+      - { code: CAB-05-T1, ordre: 1, origine: NRO-01, extremite: BPE-51, longueur_m: 1000, occupees: [4] }
+      - { code: CAB-05-T2, ordre: 2, origine: BPE-51, extremite: BPE-52, longueur_m: 450, occupees: [4] }
+      - { code: CAB-05-T3, ordre: 3, origine: BPE-52, extremite: PTO-E, longueur_m: 120, occupees: [3, 4] }
+
+referentiel_soudures:
+  - { noeud: BPE-11, de_troncon: CAB-01-T1, de_fibre: 1, vers_troncon: CAB-01-T2, vers_fibre: 1 }
+  - { noeud: BPE-12, de_troncon: CAB-01-T2, de_fibre: 1, vers_troncon: CAB-01-T3, vers_fibre: 1 }
+  - { noeud: BPE-51, de_troncon: CAB-05-T1, de_fibre: 2, vers_troncon: CAB-05-T2, vers_fibre: 2 }
+  - { noeud: BPE-52, de_troncon: CAB-05-T2, de_fibre: 2, vers_troncon: CAB-05-T3, vers_fibre: 2 }
+  - { noeud: BPE-51, de_troncon: CAB-05-T1, de_fibre: 3, vers_troncon: CAB-05-T2, vers_fibre: 4 }
