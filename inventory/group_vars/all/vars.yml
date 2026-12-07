@@ -1,0 +1,18 @@
+---
+# Variables non sensibles. Les secrets sont dans vault.yml (chiffré).
+project_name: seria
+project_dir: /opt/seria
+
+# Paquets système de base
+common_packages:
+  - ca-certificates
+  - curl
+  - git
+  - python3-pip
+  - ufw
+
+# Pare-feu : ports autorisés en entrée
+firewall_allowed_ports:
+  - 22
+  - 80
+  - 443

@@ -1,0 +1,34 @@
+---
+- name: Mettre à jour le cache apt
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [common]
+
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+  tags: [common]
+
+- name: Créer le répertoire du projet
+  ansible.builtin.file:
+    path: "{{ project_dir }}"
+    state: directory
+    mode: "0755"
+  tags: [common]
+
+- name: Autoriser les ports nécessaires dans UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item | string }}"
+    proto: tcp
+  loop: "{{ firewall_allowed_ports }}"
+  tags: [common, firewall]
+
+- name: Activer UFW (politique par défaut : refuser en entrée)
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+  tags: [common, firewall]

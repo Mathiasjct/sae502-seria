@@ -1,0 +1,7 @@
+---
+- name: Déploiement du projet Seria
+  hosts: seria
+  become: true
+  roles:
+    - role: common
+      tags: [common]
