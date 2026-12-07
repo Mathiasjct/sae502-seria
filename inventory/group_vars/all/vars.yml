@@ -16,3 +16,16 @@ firewall_allowed_ports:
   - 22
   - 80
   - 443
+
+# --- Réseaux et volumes Docker ---
+network_front: seria_front          # proxy <-> application (accessible depuis l'extérieur)
+network_back: seria_back            # application <-> base <-> générateur (interne, non routable)
+volume_db: seria_db_data            # données PostgreSQL persistantes
+volume_exports: seria_exports       # dossiers générés
+
+# --- Base de données ---
+db_image: postgres:16-alpine
+db_container: seria-db
+db_name: seria
+db_user: seria
+# Le mot de passe (vault_db_password) est dans group_vars/all/vault.yml, chiffré avec Ansible Vault.

@@ -7,3 +7,7 @@
       tags: [common]
     - role: docker
       tags: [docker]
+    - role: network
+      tags: [network]
+    - role: db
+      tags: [db]

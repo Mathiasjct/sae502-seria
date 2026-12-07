@@ -1,0 +1,22 @@
+---
+- name: Créer le réseau front (exposé via le proxy)
+  community.docker.docker_network:
+    name: "{{ network_front }}"
+    state: present
+  tags: [network]
+
+- name: Créer le réseau back (interne, sans accès extérieur)
+  community.docker.docker_network:
+    name: "{{ network_back }}"
+    internal: true
+    state: present
+  tags: [network]
+
+- name: Créer les volumes persistants
+  community.docker.docker_volume:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - "{{ volume_db }}"
+    - "{{ volume_exports }}"
+  tags: [network]
