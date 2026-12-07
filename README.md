@@ -11,8 +11,8 @@ Monter, depuis une VM Ubuntu vierge, toute la chaîne avec **une seule commande
 Ansible**, de façon reproductible et idempotente.
 
 ## Prérequis
-- Ubuntu 26.04 (VM de contrôle et cible)
-- Ansible installé (`ansible --version`)
+- Debian 13 « trixie » (VM de contrôle et cible, VirtualBox), utilisateur avec `sudo`
+- Ansible installé (`ansible --version`) : testé avec ansible-core 2.19
 - Accès `sudo`
 
 ## Lancement (sera complété)
