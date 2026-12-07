@@ -11,8 +11,7 @@ adresses) dont l'application **calcule le chemin fibre du NRO au site client**, 
 - Une **demande** = un câble + un client. Le chemin est calculé une seule fois (règles P1 fibre déjà soudée,
   P2 soudure droite, P3 soudure croisée ; choix de la fibre qui demande le moins de soudures ; échec si le câble est saturé).
 - Le **dossier** est enregistré avec son résultat, sa date et l'empreinte du référentiel : il n'est jamais recalculé.
-- Les règles sont testées sans conteneur : `python tests/test_chemin.py` et `python tests/test_app.py`
-  (ou `pytest tests`).
+- Les règles sont testées sans conteneur : `pip install pytest pyyaml flask openpyxl psycopg2-binary requests && pytest tests`.
 
 ## Architecture
 

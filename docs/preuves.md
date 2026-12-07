@@ -67,4 +67,4 @@ Nouveau modèle : référentiel (5 câbles, tronçons de 4 fibres, soudures, adr
 | 6. `test-sinistre.yml` | ok=71 failed=0 : volumes supprimés, redéploiement complet (`seed` recharge le référentiel), restauration ; « Reprise après sinistre vérifiée : dossier DOS-0004 retrouvé avec son résultat d'origine » |
 
 Calcul à blanc vérifié via l'API (`/api/cables/CAB-03/chemin`) : P3 au BPE-31 (F1 vers F3), P2 au BPE-32 (F3 vers F3), 2 soudures à créer.
-Tests sans conteneur : `python tests/test_chemin.py` (7 cas) et `python tests/test_app.py`.
+Tests sans conteneur : `pytest tests` (7 cas de calcul du chemin et un test de l'application avec base simulée).
