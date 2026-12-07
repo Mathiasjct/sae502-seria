@@ -1,0 +1,15 @@
+---
+# Mise à jour ciblée de l'application, sans toucher au reste de la pile :
+#   - les sources de l'application sont redéposées ;
+#   - l'image n'est reconstruite que si elles ont changé ;
+#   - le conteneur est recréé seulement si nécessaire ;
+#   - les vérifications de bout en bout sont rejouées.
+# Pour forcer une reconstruction : ansible-playbook update.yml -e app_force_rebuild=true
+- name: Mise à jour de l'application Seria
+  hosts: seria
+  become: true
+  roles:
+    - role: app
+      tags: [app]
+    - role: verify
+      tags: [verify]
