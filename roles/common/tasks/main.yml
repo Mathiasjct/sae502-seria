@@ -2,7 +2,17 @@
 - name: Mettre à jour le cache apt
   ansible.builtin.apt:
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: 86400
+  register: common_apt_cache
+  # Tolérant : sans Internet (salle de démo), on continue si les paquets sont déjà là.
+  # La tâche suivante échouera quand même si un paquet manque réellement.
+  ignore_errors: true
+  tags: [common]
+
+- name: Signaler un cache apt non actualisé
+  ansible.builtin.debug:
+    msg: "Cache apt non actualisé (pas d'Internet ?) : on utilise les paquets déjà installés."
+  when: common_apt_cache is failed
   tags: [common]
 
 - name: Installer les paquets de base
