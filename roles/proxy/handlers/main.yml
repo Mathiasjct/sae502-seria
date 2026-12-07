@@ -1,0 +1,5 @@
+---
+- name: Redémarrer le proxy
+  community.docker.docker_container:
+    name: "{{ proxy_container }}"
+    restart: true

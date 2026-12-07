@@ -1,0 +1,25 @@
+# Géré par Ansible : ne pas modifier à la main.
+server {
+    listen 80;
+    server_name {{ proxy_server_name }};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name {{ proxy_server_name }};
+
+    ssl_certificate     /etc/nginx/certs/seria.crt;
+    ssl_certificate_key /etc/nginx/certs/seria.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+
+    location / {
+        proxy_pass http://{{ app_container }}:{{ app_port }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

@@ -15,3 +15,5 @@
       tags: [generator]
     - role: app
       tags: [app]
+    - role: proxy
+      tags: [proxy]

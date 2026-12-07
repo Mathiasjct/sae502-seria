@@ -1,0 +1,62 @@
+---
+- name: Créer les répertoires du proxy
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ project_dir }}/proxy"
+    - "{{ project_dir }}/proxy/certs"
+  tags: [proxy]
+
+- name: Générer la clé privée du certificat
+  community.crypto.openssl_privatekey:
+    path: "{{ project_dir }}/proxy/certs/seria.key"
+    size: 2048
+    mode: "0600"
+  tags: [proxy, tls]
+
+- name: Générer la demande de certificat (CSR)
+  community.crypto.openssl_csr_pipe:
+    privatekey_path: "{{ project_dir }}/proxy/certs/seria.key"
+    common_name: "{{ proxy_server_name }}"
+    subject_alt_name:
+      - "DNS:{{ proxy_server_name }}"
+      - "DNS:localhost"
+      - "IP:127.0.0.1"
+  register: proxy_csr
+  tags: [proxy, tls]
+
+- name: Générer le certificat auto-signé (365 jours)
+  community.crypto.x509_certificate:
+    path: "{{ project_dir }}/proxy/certs/seria.crt"
+    privatekey_path: "{{ project_dir }}/proxy/certs/seria.key"
+    csr_content: "{{ proxy_csr.csr }}"
+    provider: selfsigned
+    selfsigned_not_after: "+365d"
+    mode: "0644"
+  tags: [proxy, tls]
+
+- name: Déposer la configuration Nginx
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ project_dir }}/proxy/nginx.conf"
+    mode: "0644"
+  notify: Redémarrer le proxy
+  tags: [proxy]
+
+- name: Lancer le conteneur du proxy (seul point d'entrée publié)
+  community.docker.docker_container:
+    name: "{{ proxy_container }}"
+    image: "{{ proxy_image }}"
+    state: started
+    restart_policy: unless-stopped
+    published_ports:
+      - "{{ proxy_http_port }}:80"
+      - "{{ proxy_https_port }}:443"
+    networks:
+      - name: "{{ network_front }}"
+    volumes:
+      - "{{ project_dir }}/proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+      - "{{ project_dir }}/proxy/certs:/etc/nginx/certs:ro"
+  tags: [proxy]

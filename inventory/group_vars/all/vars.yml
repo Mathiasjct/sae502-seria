@@ -42,3 +42,10 @@ app_version: "1.0"
 app_container: seria-app
 app_port: 8000
 app_force_rebuild: false   # passer à true pour forcer la reconstruction de l'image
+
+# --- Proxy HTTPS ---
+proxy_image: nginx:1.27-alpine
+proxy_container: seria-proxy
+proxy_server_name: seria.local
+proxy_http_port: 80
+proxy_https_port: 443
