@@ -1,0 +1,56 @@
+---
+- name: Vérifier que le secret de la base est défini (Ansible Vault)
+  ansible.builtin.assert:
+    that:
+      - vault_db_password is defined
+      - vault_db_password | length >= 8
+    fail_msg: >-
+      vault_db_password est absent ou trop court. Créer inventory/group_vars/all/vault.yml
+      avec « ansible-vault create » (voir README).
+  tags: [db]
+
+- name: Créer le répertoire de la base
+  ansible.builtin.file:
+    path: "{{ project_dir }}/db"
+    state: directory
+    mode: "0755"
+  tags: [db]
+
+- name: Déposer le script d'initialisation SQL
+  ansible.builtin.copy:
+    src: init.sql
+    dest: "{{ project_dir }}/db/init.sql"
+    mode: "0644"
+  tags: [db]
+
+- name: Lancer le conteneur PostgreSQL
+  community.docker.docker_container:
+    name: "{{ db_container }}"
+    image: "{{ db_image }}"
+    state: started
+    restart_policy: unless-stopped
+    networks:
+      - name: "{{ network_back }}"
+    env:
+      POSTGRES_DB: "{{ db_name }}"
+      POSTGRES_USER: "{{ db_user }}"
+      POSTGRES_PASSWORD: "{{ vault_db_password }}"
+    volumes:
+      - "{{ volume_db }}:/var/lib/postgresql/data"
+      - "{{ project_dir }}/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ db_user }} -d {{ db_name }}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  no_log: true   # le mot de passe apparaît dans les paramètres du conteneur
+  tags: [db]
+
+- name: Attendre que la base soit « healthy »
+  community.docker.docker_container_info:
+    name: "{{ db_container }}"
+  register: db_info
+  until: db_info.container.State.Health.Status | default('') == 'healthy'
+  retries: 20
+  delay: 3
+  tags: [db]
