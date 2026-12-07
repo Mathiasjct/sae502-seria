@@ -13,3 +13,5 @@
       tags: [db]
     - role: generator
       tags: [generator]
+    - role: app
+      tags: [app]

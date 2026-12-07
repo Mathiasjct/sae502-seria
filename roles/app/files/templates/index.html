@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Seria (fictif) - Parcours fibre</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
+    th { background: #1f4e78; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Seria (fictif) - Parcours fibre</h1>
+  <table>
+    <tr><th>Réf.</th><th>Client</th><th>NRO</th><th>PM</th><th>PBO</th><th>Longueur</th><th>Statut</th><th>Dossier</th></tr>
+    {% for p in parcours %}
+    <tr>
+      <td>{{ p.ref }}</td><td>{{ p.client }}</td><td>{{ p.nro }}</td><td>{{ p.pm }}</td>
+      <td>{{ p.pbo }}</td><td>{{ p.longueur_m }} m</td><td>{{ p.statut }}</td>
+      <td><a href="/api/parcours/{{ p.ref }}/dossier">Télécharger</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

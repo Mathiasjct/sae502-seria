@@ -35,3 +35,10 @@ generator_image: seria-generator
 generator_version: "1.0"
 generator_container: seria-generator
 generator_port: 8001
+
+# --- Application web ---
+app_image: seria-app
+app_version: "1.0"
+app_container: seria-app
+app_port: 8000
+app_force_rebuild: false   # passer à true pour forcer la reconstruction de l'image

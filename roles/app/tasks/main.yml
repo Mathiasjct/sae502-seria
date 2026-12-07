@@ -1,0 +1,53 @@
+---
+- name: Créer les répertoires de l'application
+  ansible.builtin.file:
+    path: "{{ project_dir }}/app/templates"
+    state: directory
+    mode: "0755"
+  tags: [app]
+
+- name: Déposer les sources de l'application
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ project_dir }}/app/{{ item }}"
+    mode: "0644"
+  loop:
+    - Dockerfile
+    - app.py
+    - requirements.txt
+    - templates/index.html
+  register: app_sources
+  tags: [app]
+
+- name: Construire l'image de l'application (seulement si les sources changent)
+  community.docker.docker_image:
+    name: "{{ app_image }}"
+    tag: "{{ app_version }}"
+    source: build
+    build:
+      path: "{{ project_dir }}/app"
+    force_source: "{{ app_sources.changed or app_force_rebuild }}"
+  tags: [app]
+
+- name: Lancer le conteneur de l'application (réseaux front et back)
+  community.docker.docker_container:
+    name: "{{ app_container }}"
+    image: "{{ app_image }}:{{ app_version }}"
+    state: started
+    restart_policy: unless-stopped
+    networks:
+      - name: "{{ network_front }}"
+      - name: "{{ network_back }}"
+    env:
+      DB_HOST: "{{ db_container }}"
+      DB_NAME: "{{ db_name }}"
+      DB_USER: "{{ db_user }}"
+      DB_PASSWORD: "{{ vault_db_password }}"
+      GENERATOR_URL: "http://{{ generator_container }}:{{ generator_port }}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:{{ app_port }}/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  no_log: true
+  tags: [app]
