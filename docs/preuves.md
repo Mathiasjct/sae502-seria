@@ -25,3 +25,7 @@ Résultat : « Restauration vérifiée : 4 parcours retrouvés » (`ok=19 failed
 ## 4. Mise à jour ciblée
 `ansible-playbook update.yml --ask-vault-pass --ask-become-pass` : à tester sur la VM.
 (voir `update.yml`).
+
+## 5. Accès depuis l'hôte
+Redirection VirtualBox 127.0.0.1:9443 vers le port 443 de la VM.
+`curl.exe -k https://127.0.0.1:9443/health` renvoie `{"db":"ok","status":"ok"}`.
