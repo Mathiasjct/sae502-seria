@@ -56,3 +56,19 @@ Journal d'hôte : `Documents\sae502-logs\demo-20261211-111051.log`. Depuis cette
 Ansible seulement : ni Docker, ni UFW, ni projet) et prend un instantané. `scripts/vm-demo.sh`
 crée alors le coffre Vault, installe les collections puis déroule les 6 étapes. Cette
 installation exige un accès Internet en IPv4 depuis la VM (paquets Debian, images Docker).
+
+### Preuve 6 : installation complète sur machine neuve (11/12/2026, 15:21)
+Instantané `VM-neuve-dns` (Debian 13 avec SSH, sudo et Ansible ; sans Docker, UFW ni projet),
+Wi-Fi en partage de connexion, IPv4 fonctionnel. Journal : `sae502-logs/demo-20261211-152125.log`.
+
+| Étape | Résultat |
+|---|---|
+| 1/6 `site.yml` (première convergence, Docker installé depuis les dépôts Debian 13) | ok=48 changed=26 failed=0 |
+| 2/6 seconde exécution (idempotence) | ok=46 changed=0 failed=0 |
+| 3/6 `update.yml` | ok=16 changed=0 failed=0 |
+| 4/6 sauvegarde, suppression, restauration | ok=24 changed=7 failed=0 |
+| 5/6 santé HTTPS | `{"db":"ok","status":"ok"}` |
+| 6/6 reprise après sinistre | ok=71 changed=13 failed=0, dossier DOS-0002 retrouvé avec son résultat d'origine |
+
+Incident de préparation : la carte Wi-Fi du poste hôte était en IP fixe (192.168.122.1, passerelle
+hors sous-réseau), ce qui coupait l'IPv4 ; retour en DHCP, puis installation sans erreur.
