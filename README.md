@@ -36,6 +36,17 @@ Seul le proxy publie des ports. Le réseau `back` est `internal` : la base n'est
 - Debian 13 (ou Ubuntu) avec `sudo`, Ansible (testé avec ansible-core 2.19) et accès Internet.
 - Collections Ansible : `community.docker`, `community.crypto`, `community.general` (incluses dans le paquet Debian `ansible`).
 
+## Installation sur une machine neuve (depuis GitHub)
+Sur un Debian 13 neuf (sudo, Ansible et accès Internet en IPv4) :
+```bash
+sudo apt-get install -y git
+git clone https://github.com/Mathiasjct/sae502-seria.git
+bash sae502-seria/scripts/vm-demo.sh
+```
+`vm-demo.sh` demande les mots de passe (Vault, sudo, base de données), crée le coffre Vault puis
+déroule les 6 étapes : installation, idempotence, mise à jour, sauvegarde/restauration, santé, sinistre.
+Depuis le poste Windows, `scripts/demo.ps1` fait la même chose dans la VM par SSH.
+
 ## Lancement
 
 1. Créer le fichier de secrets chiffré (modèle : `inventory/group_vars/all/vault.yml.example`) :

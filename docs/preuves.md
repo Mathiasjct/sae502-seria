@@ -72,3 +72,17 @@ Wi-Fi en partage de connexion, IPv4 fonctionnel. Journal : `sae502-logs/demo-202
 
 Incident de préparation : la carte Wi-Fi du poste hôte était en IP fixe (192.168.122.1, passerelle
 hors sous-réseau), ce qui coupait l'IPv4 ; retour en DHCP, puis installation sans erreur.
+
+### Preuve 7 : installation sur machine neuve depuis GitHub (11/12/2026, 15:37)
+Même instantané `VM-neuve-dns`. Cette fois la VM récupère le projet avec
+`git clone https://github.com/Mathiasjct/sae502-seria.git` (`scripts/demo.ps1` ne copie plus rien depuis
+Windows) puis lance `scripts/vm-demo.sh`. Journal : `sae502-logs/demo-20261211-153719.log`.
+
+| Étape | Résultat |
+|---|---|
+| 1/6 `site.yml` (première convergence) | terminée sans tâche en échec (récapitulatif absent du journal Windows) |
+| 2/6 seconde exécution (idempotence) | ok=46 changed=0 failed=0 |
+| 3/6 `update.yml` | ok=16 changed=0 failed=0 |
+| 4/6 sauvegarde, suppression, restauration | ok=24 changed=7 failed=0 |
+| 5/6 santé HTTPS | `{"db":"ok","status":"ok"}` |
+| 6/6 reprise après sinistre | ok=71 changed=13 failed=0, dossier DOS-0002 retrouvé |
