@@ -127,3 +127,21 @@ Synoptique de l'Excel affiche « Date de la demande » = `12/12/2026 17:29` et l
 (heure de Paris, UTC+1 en décembre), pour DOS-0003 comme pour DOS-0007.
 Remarque : l'horloge de la VM, restaurée depuis un instantané, retardait d'environ 12 minutes sur celle de Windows ;
 les dates affichées suivent l'horloge de la VM. Une VM qui tourne en continu n'a pas ce décalage.
+
+### Preuve 10 : installation neuve et test complet sur le partage de connexion du téléphone (12/12/2026, 18:09)
+Poste hôte connecté au partage de connexion (IPv4 rétabli en DHCP ; accès à `deb.debian.org`, GitHub et au registre
+Docker vérifiés avant l'installation). Instantané `VM-neuve-dns-v2` restauré, projet cloné depuis GitHub puis
+`scripts/vm-demo.sh`. Journal : `sae502-logs/demo-20261212-180923.log`. Durée totale : 9 minutes.
+
+| Étape | Résultat |
+|---|---|
+| 1/6 `site.yml` | terminée sans tâche en échec |
+| 2/6 seconde exécution (idempotence) | ok=46 changed=0 failed=0 |
+| 3/6 `update.yml` | ok=16 changed=0 failed=0 |
+| 4/6 sauvegarde, suppression, restauration | ok=24 changed=7 failed=0 |
+| 5/6 santé HTTPS | `{"db":"ok","status":"ok"}` |
+| 6/6 reprise après sinistre | ok=71 changed=13 failed=0, dossier DOS-0002 retrouvé avec son résultat d'origine |
+
+Test fonctionnel complet (`scripts/test-complet.ps1`) : 34 réponses, tous les codes attendus (health 200, 5 demandes 201,
+5 dossiers JSON/page SVG/Excel 200, négatifs 404/400/404/404 ; DOS-0006 en échec pour CAB-04, les 4 autres en succès).
+Date de la demande : JSON `17:18:33 GMT`, Excel et page `12/12/2026 18:18` (heure de Paris), horloge de la VM à l'heure.
