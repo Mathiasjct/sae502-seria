@@ -104,3 +104,26 @@ parcours complet avec Excel). Test sur la VM déployée, après un redémarrage 
 | Câble inconnu / client absent / dossier inconnu / Excel d'un dossier inconnu | 404 / 400 / 404 / 404 |
 
 Observation : la date de la demande dans l'Excel était affichée en heure UTC (15:40 pour 16:40 à Paris) ; corrigé ensuite (heure de Paris, voir la preuve 9).
+
+### Preuve 9 : installation neuve depuis GitHub avec le correctif d'heure, puis test complet (12/12/2026, 17:23)
+Instantané `VM-neuve-dns-v2` (même Debian 13 neuf que `VM-neuve-dns`, avec en plus 4 vCPU, 6 Go de RAM et
+l'interface de paravirtualisation `hyperv`, voir le dépannage). La VM clone le dépôt à la révision `b3444af`
+(correctif de date), puis `scripts/vm-demo.sh`. Journal : `sae502-logs/demo-20261212-172325.log`.
+
+| Étape | Résultat |
+|---|---|
+| 1/6 `site.yml` (première convergence, Docker 26.1.5, 4 conteneurs) | terminée sans tâche en échec |
+| 2/6 seconde exécution (idempotence) | ok=46 changed=0 failed=0 |
+| 3/6 `update.yml` | ok=16 changed=0 failed=0 |
+| 4/6 sauvegarde, suppression, restauration | ok=24 changed=7 failed=0 |
+| 5/6 santé HTTPS | `{"db":"ok","status":"ok"}` |
+| 6/6 reprise après sinistre | ok=71 changed=13 failed=0, dossier DOS-0002 retrouvé avec son résultat d'origine |
+
+Test fonctionnel complet (`scripts/test-complet.ps1`) sur cette installation : 34 réponses, tous les codes
+attendus (health 200, 5 câbles, 5 demandes 201, 5 dossiers JSON/page SVG/Excel 200, négatifs 404/400/404/404).
+
+Contrôle du correctif d'heure : le JSON de DOS-0003 donne `cree_le` = `Sat, 12 Dec 2026 16:29:30 GMT` ; l'onglet
+Synoptique de l'Excel affiche « Date de la demande » = `12/12/2026 17:29` et la page du dossier « 12/12/2026 à 17:29 »
+(heure de Paris, UTC+1 en décembre), pour DOS-0003 comme pour DOS-0007.
+Remarque : l'horloge de la VM, restaurée depuis un instantané, retardait d'environ 12 minutes sur celle de Windows ;
+les dates affichées suivent l'horloge de la VM. Une VM qui tourne en continu n'a pas ce décalage.
