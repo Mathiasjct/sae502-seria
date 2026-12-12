@@ -39,7 +39,7 @@
         <td><span class="badge {{ d.statut }}">{{ 'Chemin validé' if d.statut == 'ok' else 'En échec' }}</span>
             {% if d.fibre %}<span class="gris">fibre F{{ d.fibre }}</span>{% endif %}</td>
         <td class="gris">{{ d.type_ingenierie }}</td>
-        <td class="gris">{{ d.cree_le.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td class="gris">{{ d.cree_le|heure }}</td>
         <td><a class="btn clair" href="/dossiers/{{ d.ref }}">Voir</a>
             <a class="btn" href="/api/dossiers/{{ d.ref }}/xlsx">Excel</a></td>
       </tr>

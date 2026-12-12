@@ -116,6 +116,10 @@ def test_parcours_complet():
         assert wb.sheetnames == ["Synoptique", "Dossier travaux"]
         lignes = [[v for v in r if v is not None] for r in wb["Dossier travaux"].iter_rows(values_only=True)]
         assert any("Soudure à créer" in l for l in lignes)
+        # horodatage de la base (UTC, 15:00) affiché à l'heure de Paris (16:00 en hiver)
+        synoptique = [[v for v in r if v is not None] for r in wb["Synoptique"].iter_rows(values_only=True)]
+        assert ["Date de la demande", "07/12/2026 16:00"] in synoptique
+        assert "07/12/2026 à 16:00" in c.get("/dossiers/DOS-0001").get_data(as_text=True)
         echec = load_workbook(io.BytesIO(c.get("/api/dossiers/DOS-0002/xlsx").data))
         assert any("BPE-42" in str(v) for r in echec["Dossier travaux"].iter_rows(values_only=True) for v in r)
     finally:

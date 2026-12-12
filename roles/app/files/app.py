@@ -5,8 +5,10 @@
   avec son résultat, la date et l'empreinte du référentiel utilisé (il n'est jamais recalculé) ;
 - le classeur Excel (synoptique + dossier travaux) est produit par le service générateur.
 """
+import datetime
 import os
 from contextlib import contextmanager
+from zoneinfo import ZoneInfo
 
 import psycopg2
 import psycopg2.extras
@@ -17,6 +19,17 @@ from chemin import ReferentielIncoherent, calculer, troncons_ordonnes
 
 app = Flask(__name__)
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+PARIS = ZoneInfo("Europe/Paris")
+
+
+def heure_locale(instant, format_="%d/%m/%Y %H:%M"):
+    """Affiche un horodatage de la base (UTC) à l'heure de Paris."""
+    if instant.tzinfo is None:
+        instant = instant.replace(tzinfo=datetime.timezone.utc)
+    return instant.astimezone(PARIS).strftime(format_)
+
+
+app.jinja_env.filters["heure"] = heure_locale
 
 
 @contextmanager
@@ -215,7 +228,7 @@ def telecharger(numero):
     """Classeur Excel du dossier, généré depuis le résultat enregistré (jamais recalculé)."""
     with db() as cur:
         dossier = lire_dossier(cur, numero)
-    charge = {**dossier, "cree_le": dossier["cree_le"].strftime("%d/%m/%Y %H:%M")}
+    charge = {**dossier, "cree_le": heure_locale(dossier["cree_le"])}
     try:
         resp = requests.post(os.environ["GENERATOR_URL"] + "/generate", json=charge, timeout=10)
     except requests.RequestException:

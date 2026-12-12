@@ -103,4 +103,4 @@ parcours complet avec Excel). Test sur la VM déployée, après un redémarrage 
 | Classeur Excel (onglets Synoptique et Dossier travaux) | 200 ×5, contenu relu : tronçons, fibres, adresses, soudures à créer, motif d'échec |
 | Câble inconnu / client absent / dossier inconnu / Excel d'un dossier inconnu | 404 / 400 / 404 / 404 |
 
-Observation : la date de la demande dans l'Excel est en heure UTC (15:40 pour 16:40 à Paris).
+Observation : la date de la demande dans l'Excel était affichée en heure UTC (15:40 pour 16:40 à Paris) ; corrigé ensuite (heure de Paris, voir la preuve 9).

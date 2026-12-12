@@ -16,7 +16,7 @@
 <p>
   <span class="badge {{ dossier.statut }}">{{ 'Chemin validé' if dossier.statut == 'ok' else 'En échec' }}</span>
   <b>{{ dossier.type_ingenierie }}</b>
-  <span class="gris">&middot; calculé le {{ dossier.cree_le.strftime('%d/%m/%Y à %H:%M') }}, référentiel {{ dossier.empreinte[:12] }} (résultat figé)</span>
+  <span class="gris">&middot; calculé le {{ dossier.cree_le|heure('%d/%m/%Y à %H:%M') }}, référentiel {{ dossier.empreinte[:12] }} (résultat figé)</span>
 </p>
 {% if dossier.statut != 'ok' %}
 <p class="badge echec" style="font-size:.9rem">Motif : {{ res.motif }}</p>
