@@ -86,3 +86,21 @@ Windows) puis lance `scripts/vm-demo.sh`. Journal : `sae502-logs/demo-20261211-1
 | 4/6 sauvegarde, suppression, restauration | ok=24 changed=7 failed=0 |
 | 5/6 santé HTTPS | `{"db":"ok","status":"ok"}` |
 | 6/6 reprise après sinistre | ok=71 changed=13 failed=0, dossier DOS-0002 retrouvé |
+
+### Preuve 8 : test fonctionnel complet de l'application (12/12/2026, `scripts/test-complet.ps1`)
+Tests unitaires : `pytest tests` donne 8 réussis (calcul du chemin P1/P2/P3, échec, référentiel incohérent,
+parcours complet avec Excel). Test sur la VM déployée, après un redémarrage brutal de la VM
+(les 4 conteneurs sont revenus seuls, politique `unless-stopped`), via HTTPS (redirection 9443) :
+
+| Contrôle | Résultat |
+|---|---|
+| `/health` | 200, `{"db":"ok","status":"ok"}` |
+| `/api/cables` | 200, 5 câbles (CAB-01 à CAB-05) |
+| Calcul à blanc des 5 câbles | CAB-01 et CAB-05 : fibre existante (P1) ; CAB-02 et CAB-03 : soudures à créer (P2/P3) ; CAB-04 : échec (saturation) |
+| Création d'une demande par câble (`POST /api/demandes`) | 201 ×5 |
+| Résultat enregistré identique au calcul à blanc | 5 sur 5 |
+| Page du dossier avec synoptique SVG | 200 ×5 |
+| Classeur Excel (onglets Synoptique et Dossier travaux) | 200 ×5, contenu relu : tronçons, fibres, adresses, soudures à créer, motif d'échec |
+| Câble inconnu / client absent / dossier inconnu / Excel d'un dossier inconnu | 404 / 400 / 404 / 404 |
+
+Observation : la date de la demande dans l'Excel est en heure UTC (15:40 pour 16:40 à Paris).
